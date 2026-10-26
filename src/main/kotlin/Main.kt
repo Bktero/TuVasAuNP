@@ -19,8 +19,8 @@ fun main() {
     // The first /ride or /rattrapage commands in the bot, or the first request to our web server
     // won't pay the delay of downloading by having in cache.
     val finder = SuperchillGravelFinder(Path("working/downloads"))
-    finder.findPrevious()
-    finder.findNext()
+    finder.findPrevious(UseCache.NO)
+    finder.findNext(UseCache.NO)
 
     // Run the webserver
     val server = WebServer(finder, port = 8080, baseUrl = configuration.baseUrl)
@@ -30,20 +30,7 @@ fun main() {
     runTelegramBot(telegramClient, configuration, finder)
 
     // Notify admin that the application is up
-    val message = SendMessage(configuration.adminId, "Back dans les bacs!")
-    try {
-        telegramClient.execute(message)
-    } catch (e: TelegramApiException) {
-        e.printStackTrace()
-        logger.warn {
-            """
-            Cannot send initial message: ${e.message}
-            The userId is likely to be bad or the user hasn't started the bot yet.
-            Are you connected to the Internet?
-            """.trimIndent()
-        }
-        println()
-    }
+    notifyAdmin(configuration, telegramClient)
 }
 
 private fun runTelegramBot(
@@ -65,5 +52,25 @@ private fun runTelegramBot(
             Are you connected to the Internet?
             """.trimIndent()
         }
+    }
+}
+
+private fun notifyAdmin(
+    configuration: Configuration,
+    telegramClient: OkHttpTelegramClient,
+) {
+    val message = SendMessage(configuration.adminId, "Back dans les bacs!")
+    try {
+        telegramClient.execute(message)
+    } catch (e: TelegramApiException) {
+        e.printStackTrace()
+        logger.warn {
+            """
+            Cannot send initial message: ${e.message}
+            The userId is likely to be bad or the user hasn't started the bot yet.
+            Are you connected to the Internet?
+            """.trimIndent()
+        }
+        println()
     }
 }

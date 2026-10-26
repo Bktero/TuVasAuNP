@@ -209,7 +209,7 @@ class Bot(
     // -----------------------------------------------------------------------------------------------------------------
     // The 'rattrapage' command
     private fun rattrapage(userId: String) {
-        val superChillGravel = superchillGravelFinder.findPrevious()
+        val superChillGravel = superchillGravelFinder.findPrevious(UseCache.YES)
         if (superChillGravel == null) {
             sendText("Désolé, impossible de trouver une session de rattrapage $FACE", userId)
             return
@@ -250,7 +250,7 @@ class Bot(
         date: LocalDate,
         userId: String,
     ) {
-        val superChillGravel = superchillGravelFinder.find(date)
+        val superChillGravel = superchillGravelFinder.find(date, UseCache.YES)
 
         if (superChillGravel == null) {
             sendText("Désolé, impossible de trouver le groupe Superchill Gravel pour le $date $FACE", userId)

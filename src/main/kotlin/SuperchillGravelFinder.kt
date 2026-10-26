@@ -16,6 +16,11 @@ import kotlin.io.path.deleteRecursively
 import kotlin.io.path.div
 import kotlin.io.path.moveTo
 
+enum class UseCache {
+    YES,
+    NO,
+}
+
 @OptIn(ExperimentalPathApi::class)
 class SuperchillGravelFinder(
     val downloadDirectory: Path,
@@ -34,12 +39,22 @@ class SuperchillGravelFinder(
     }
 
     @Synchronized
-    fun find(date: LocalDate): SuperchillGravel? {
-        val cached = cache[date]
+    fun find(
+        date: LocalDate,
+        useCache: UseCache,
+    ): SuperchillGravel? {
+        when (useCache) {
+            UseCache.YES -> {
+                val cached = cache[date]
+                if (cached != null) {
+                    logger.debug { "Found cache entry for date $date" }
+                    return cached
+                }
+            }
 
-        if (cached != null) {
-            logger.debug { "Found cache entry for date $date" }
-            return cached
+            UseCache.NO -> {
+                logger.info { "Cache is not used" }
+            }
         }
 
         logger.debug { "No cache entry for $date, downloading..." }
@@ -63,18 +78,18 @@ class SuperchillGravelFinder(
         return downloaded
     }
 
-    fun findNext(): SuperchillGravel? {
+    fun findNext(useCache: UseCache): SuperchillGravel? {
         val date = dateOfNextWednesday()
-        return find(date)
+        return find(date, useCache)
     }
 
-    fun findPrevious(): SuperchillGravel? {
+    fun findPrevious(useCache: UseCache): SuperchillGravel? {
         var date = dateOfNextWednesday()
 
         repeat(10) {
             // max 10 weeks, or max 10 tries if NP server is down or unresponsive
             date = date.minusWeeks(1) // travel back in time
-            val spg = find(date)
+            val spg = find(date, useCache)
             if (spg != null) {
                 return spg
             }
@@ -103,7 +118,10 @@ class SuperchillGravelFinder(
                 val shortRideTitle = ride.title.replace("N-Peloton", "NP")
                 val name = "$shortRideTitle Superchill Gravel"
                 val target = downloadDirectory / "$name.gpx"
-                temp.moveTo(target)
+                // 'overwrite = true' because cache is not used all the time, so the file may already exist.
+                // This is the point of bypassing the cache sometimes: the maps can be updated after
+                // their initial publication, so we want to download the updated maps and overwrite the old ones.
+                temp.moveTo(target, overwrite = true)
                 logger.debug { "Map is now available here: ${target.absolute()}" }
 
                 // Change the metadata and track name
@@ -142,8 +160,7 @@ class SuperchillGravelFinder(
         for (ride in rides) {
             for (group in ride.groups) {
                 val name = group.name.lowercase()
-                if (name.contains("super") && name.contains("chill") && name.contains("gravel")
-                ) {
+                if (name.contains("super") && name.contains("chill") && name.contains("gravel")) {
                     return Pair(ride, group)
                 }
             }

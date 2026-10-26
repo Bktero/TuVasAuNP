@@ -27,7 +27,7 @@ class WebServer(
     private var superchillGravel: SuperchillGravel? = null
 
     init {
-        synchronize()
+        synchronize(UseCache.YES)
     }
 
     fun start() {
@@ -42,7 +42,14 @@ class WebServer(
     private fun Application.module() {
         routing {
             get("/") {
-                synchronize()
+                val useCache =
+                    if (call.request.queryParameters["forceSynchronization"] == "true") {
+                        UseCache.NO
+                    } else {
+                        UseCache.YES
+                    }
+                synchronize(useCache)
+
                 val spg = superchillGravel
 
                 if (spg == null) {
@@ -87,7 +94,9 @@ class WebServer(
                         throw NotFoundException("Map file missing")
                     }
 
-                    mapFile.fileName == filename -> call.respondFile(mapFile.toFile())
+                    mapFile.fileName == filename -> {
+                        call.respondFile(mapFile.toFile())
+                    }
                 }
             }
         }
@@ -125,19 +134,19 @@ class WebServer(
             .replace("{{urlRide}}", ride.replace(' ', '_').replace("#", "").encodeURLPath())
             .replace("{{retrievedAt}}", retrievedAt.escapeHTML())
 
-    private fun synchronize() {
+    private fun synchronize(useCache: UseCache) {
         val today = LocalDate.now()
         when (today.dayOfWeek) {
             DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY -> {
                 // Maps are generally published on Tuesday
-                superchillGravel = finder.findNext() ?: finder.findPrevious()
+                superchillGravel = finder.findNext(useCache) ?: finder.findPrevious(useCache)
             }
 
             else -> {
                 // Don't try to find the next ride, it doesn't exist for sure
                 // Since NP's server is slow, don't waste of time requesting it
                 // Synchronization delays sending the page back to the super
-                superchillGravel = finder.findPrevious()
+                superchillGravel = finder.findPrevious(useCache)
             }
         }
     }
