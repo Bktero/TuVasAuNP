@@ -5,10 +5,7 @@ COPY --chown=gradle:gradle . .
 RUN gradle installDist --no-daemon
 
 # Stage 2: Run the application
-FROM openjdk:25-jdk-slim
-
-# Install tools to ease debugging and administration
-RUN apt-get update && apt-get install -y --no-install-recommends tree vim
+FROM eclipse-temurin:25-jre-alpine
 
 # Import and run the Kotlin app
 WORKDIR /app
