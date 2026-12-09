@@ -144,18 +144,19 @@ class WebServer(
 
     private fun synchronize(useCache: UseCache) {
         val today = LocalDate.now()
-        when (today.dayOfWeek) {
-            DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY -> {
-                // Maps are generally published on Tuesday
-                superchillGravel = finder.findNext(useCache) ?: finder.findPrevious(useCache)
-            }
+        superchillGravel =
+            when (today.dayOfWeek) {
+                DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY -> {
+                    // Maps are generally published on Tuesday
+                    finder.findNext(useCache) ?: finder.findPrevious(useCache)
+                }
 
-            else -> {
-                // Don't try to find the next ride, it doesn't exist for sure
-                // Since NP's server is slow, don't waste of time requesting it
-                // Synchronization delays sending the page back to the super
-                superchillGravel = finder.findPrevious(useCache)
+                else -> {
+                    // Don't try to find the next ride, it doesn't exist for sure
+                    // Since NP's server is slow, don't waste of time requesting it
+                    // Synchronization delays sending the page back to the super
+                    finder.findPrevious(useCache)
+                }
             }
-        }
     }
 }
