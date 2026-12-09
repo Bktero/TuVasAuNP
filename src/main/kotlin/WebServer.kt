@@ -66,7 +66,7 @@ class WebServer(
                             spg.ride.date.toString(),
                             spg.finish?.name ?: "On ne sait pas",
                             spg.finish?.address ?: "",
-                            spg.mapFile?.fileName.toString(),
+                            spg.mapFile?.fileName?.toString(),
                             spg.retrievedAt.toString(),
                         )
                     call.respondText(html, ContentType.Text.Html)
@@ -130,7 +130,7 @@ class WebServer(
         date: String,
         finish: String,
         address: String,
-        filename: String,
+        filename: String?,
         retrievedAt: String,
     ): String =
         readTextResource("index.html")
@@ -140,8 +140,8 @@ class WebServer(
             .replace("{{date}}", date.escapeHTML())
             .replace("{{finish}}", finish.escapeHTML())
             .replace("{{address}}", address.escapeHTML())
-            .replace("{{urlFilename}}", filename.encodeURLPath())
-            .replace("{{filename}}", filename.escapeHTML())
+            .replace("{{urlFilename}}", filename.orEmpty().encodeURLPath())
+            .replace("{{filename}}", filename.orEmpty().escapeHTML())
             .replace("{{urlRide}}", ride.replace(' ', '_').replace("#", "").encodeURLPath())
             .replace("{{retrievedAt}}", retrievedAt.escapeHTML())
 
