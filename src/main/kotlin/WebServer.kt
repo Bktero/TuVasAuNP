@@ -22,6 +22,7 @@ class WebServer(
     private val finder: SuperchillGravelFinder,
     private val port: Int,
     private val baseUrl: String,
+    private val notifier: Notifier,
 ) {
     @Volatile
     private var superchillGravel: SuperchillGravel? = null
@@ -74,6 +75,7 @@ class WebServer(
             staticResources("/favicon", "favicon")
             get("/favicon.ico") {
                 // Normally not needed on modern browsers, added as a fallback
+                // Note that the HTML file says that icon is at /favicon/favicon.ico, not /favicon.ico
                 logger.warn { "Request made to /favicon.ico" }
                 call.respondBytes(readBinResource("favicon/favicon.ico"), ContentType.Image.XIcon)
             }
@@ -96,6 +98,12 @@ class WebServer(
 
                     mapFile.fileName == filename -> {
                         call.respondFile(mapFile.toFile())
+                        // TODO we can configure nginx to forward info about the client
+                        //  We would then need Ktor to get the forwarded headers
+                        notifier.notifyDownloadFromWebsite(
+                            filename.toString(),
+                            call.request.headers["User-Agent"].toString(),
+                        )
                     }
                 }
             }

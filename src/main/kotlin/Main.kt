@@ -1,8 +1,8 @@
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.telegram.telegrambots.client.okhttp.OkHttpTelegramClient
 import org.telegram.telegrambots.longpolling.TelegramBotsLongPollingApplication
-import org.telegram.telegrambots.meta.api.methods.send.SendMessage
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException
+import org.telegram.telegrambots.meta.generics.TelegramClient
 import kotlin.io.path.Path
 
 val logger = KotlinLogging.logger {}
@@ -11,30 +11,31 @@ fun main() {
     logger.info { "Starting TuVasAuNP..." }
 
     val configuration = Configuration.getFromEnv()
-    val telegramClient = OkHttpTelegramClient(configuration.token)
+    val telegramClient: TelegramClient = OkHttpTelegramClient(configuration.token)
+    val notifier: Notifier = TelegramAdminNotifier(configuration.adminId, telegramClient)
 
     // Download the latest maps
     //
     // It takes a few seconds to get it from NP's server.
-    // The first /ride or /rattrapage commands in the bot, or the first request to our web server
+    // The first `/ride` or `/rattrapage` commands in the bot, or the first request to our web server
     // won't pay the delay of downloading by having in cache.
     val finder = SuperchillGravelFinder(Path("working/downloads"))
     finder.findPrevious(UseCache.NO)
     finder.findNext(UseCache.NO)
 
     // Run the webserver
-    val server = WebServer(finder, port = 8080, baseUrl = configuration.baseUrl)
+    val server = WebServer(finder, port = 8080, baseUrl = configuration.baseUrl, notifier)
     server.start()
 
     // Run the bot
     runTelegramBot(telegramClient, configuration, finder)
 
-    // Notify admin that the application is up
-    notifyAdmin(configuration, telegramClient)
+    // The application is up \o/
+    notifier.notifyApplicationStarts()
 }
 
 private fun runTelegramBot(
-    telegramClient: OkHttpTelegramClient,
+    telegramClient: TelegramClient,
     configuration: Configuration,
     finder: SuperchillGravelFinder,
 ) {
@@ -52,25 +53,5 @@ private fun runTelegramBot(
             Are you connected to the Internet?
             """.trimIndent()
         }
-    }
-}
-
-private fun notifyAdmin(
-    configuration: Configuration,
-    telegramClient: OkHttpTelegramClient,
-) {
-    val message = SendMessage(configuration.adminId, "Back dans les bacs!")
-    try {
-        telegramClient.execute(message)
-    } catch (e: TelegramApiException) {
-        e.printStackTrace()
-        logger.warn {
-            """
-            Cannot send initial message: ${e.message}
-            The userId is likely to be bad or the user hasn't started the bot yet.
-            Are you connected to the Internet?
-            """.trimIndent()
-        }
-        println()
     }
 }
