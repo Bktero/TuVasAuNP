@@ -1,3 +1,5 @@
+import io.github.oshai.kotlinlogging.KLogger
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.http.ContentType
 import io.ktor.http.encodeURLPath
 import io.ktor.server.application.Application
@@ -26,6 +28,7 @@ class WebServer(
 ) {
     @Volatile
     private var superchillGravel: SuperchillGravel? = null
+    private val logger: KLogger = KotlinLogging.logger {}
 
     init {
         synchronize(UseCache.YES)
